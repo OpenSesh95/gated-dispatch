@@ -30,6 +30,7 @@ from . import envelopes as envelopes_mod
 from . import gate as gate_mod
 from . import grants as grants_mod
 from . import inputs as inputs_mod
+from . import lane_state as lane_state_mod
 from . import lanes
 from . import ledger as ledger_mod
 from . import livecost as livecost_mod
@@ -379,6 +380,27 @@ def run(
                 checks={"input": "; ".join(_manifest_errors)},
                 **base,
             ))
+
+    # Lane-state guard (2026-11-28, the forensic audit's fix): a lane
+    # whose node state is PARKED refuses here, at the table — never
+    # at a ~39-second transport hang against an absent device. The
+    # register (lane_state.py) is the wake proof's to set and clear;
+    # the audit's requirement is that table state and node state
+    # cannot diverge silently again.
+    _parked, _lane_row = lane_state_mod.lane_parked(provider)
+    if _parked:
+        snap = envelopes_mod.preflight(ledger_path, envelope, lane)
+        stall["cause"] = "lane-parked"
+        return finish(ledger_mod.append_row(
+            ledger_path, tokens_in=0, tokens_out=0,
+            status="blocked-lane:parked", snapshot=snap,
+            checks={"lane_state": (
+                f"lane {provider} is parked since "
+                f"{_lane_row.get('since')} "
+                f"({_lane_row.get('reason')}); the wake proof "
+                "clears the state at the lane-state register")},
+            **base,
+        ))
 
     # OpenAI-seat masking guard (his condition 2026-11-19, fail-closed;
     # Governance docket §128): the owner is enrolled in OpenAI's

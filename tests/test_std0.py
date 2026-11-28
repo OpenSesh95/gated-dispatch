@@ -946,8 +946,21 @@ class GcpLaneTest(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.ledger = os.path.join(self.tmp.name, "ledger.jsonl")
         self.dlog = os.path.join(self.tmp.name, "ledger.dispatch.jsonl")
+        # This class measures the gcp lane's BOOKING behavior (seat +
+        # grant-offset) through a stub transport, not its
+        # availability: pin the lane state LIVE at a temp register
+        # (the 2026-11-28 lane-state guard would otherwise refuse —
+        # the audited default is parked). The guard's own tests live
+        # in test_lane_state.py.
+        from gated_dispatch import lane_state as _ls
+        self._ls = _ls
+        self._orig_register = _ls.REGISTER_PATH
+        _ls.REGISTER_PATH = os.path.join(self.tmp.name,
+                                         "lane-state.json")
+        _ls.set_state("gcp", "live", "test", "GcpLaneTest pin")
 
     def tearDown(self):
+        self._ls.REGISTER_PATH = self._orig_register
         self.tmp.cleanup()
 
     def test_gcp_dispatch_records_seat_and_grant_offset(self):
