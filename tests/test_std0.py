@@ -1094,6 +1094,33 @@ class CanaryTest(unittest.TestCase):
         self.assertEqual(len(out2["findings"]), 1)
         self.assertIn("ENDED", out2["findings"][0]["fact"])
 
+    def test_quarantined_drift_probes_silently(self):
+        # Q57 (2026-11-28): a quarantined seat still probes, but its
+        # drift files nothing — and serving correctly again is not
+        # a release (no ENDED finding).
+        pairs = [("google", "gemini-3.5-flash")]
+        out = canary.run_canary(
+            self.ledger, self.findings, pairs=pairs,
+            transport=lambda m, p: gemini_raw(model="gemini-3.8-flash"))
+        self.assertEqual(out["results"][0]["result"],
+                         "drift-quarantined")
+        self.assertEqual(out["findings"], [])
+        out2 = canary.run_canary(
+            self.ledger, self.findings, pairs=pairs,
+            transport=lambda m, p: gemini_raw(model="gemini-3.5-flash"))
+        self.assertEqual(out2["results"][0]["result"], "ok")
+        self.assertEqual(out2["findings"], [])
+
+    def test_parked_lane_probes_as_skipped(self):
+        # The gcp lane's audited default is parked (lane-state
+        # register): the canary records a skip, never an error.
+        out = canary.run_canary(
+            self.ledger, self.findings,
+            pairs=[("gcp", "qwen3:14b")])
+        self.assertEqual(out["results"][0]["result"],
+                         "skipped-lane-parked")
+        self.assertEqual(out["findings"], [])
+
 
 class GroupBTest(unittest.TestCase):
     def setUp(self):
