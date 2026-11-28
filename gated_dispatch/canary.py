@@ -28,6 +28,23 @@ from . import throttle as throttle_mod
 PROMPT = "Reply with exactly: lane live"
 SKIP_PROVIDERS = {"local"}  # lane staged (Track A) — not a finding
 
+# Alias quarantine (his ruling, Instrument Q57, 2026-11-28):
+# drifted seats that sit behind NO live production lane (Token
+# Burn's classification, three metering surfaces per seat) are
+# quarantined — still probed every cycle, but their drift files
+# no finding and no re-report, and leaving the drifting set is
+# not a release (no ENDED finding). Re-pin applies only to seats
+# behind live production lanes; none of the six qualify. Release
+# is an edit here, on a future ruling.
+CANARY_QUARANTINE = {
+    "google/gemini-3.1-flash-lite-preview",
+    "google/gemini-3.5-flash",
+    "openrouter/google/gemini-2.5-pro-preview",
+    "openrouter/openrouter/free",
+    "openrouter/recursive/flint-v1.0:free",
+    "xai/grok-4.20",
+}
+
 
 def _now_iso() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
@@ -68,7 +85,16 @@ def run_canary(ledger_path: str, findings_path: str,
         if row["status"] == "approved" and row.get("model_match"):
             results.append({"seat": key, "result": "ok",
                             "ticket": row["ticket"]})
+        elif row["status"] == "blocked-lane:parked":
+            results.append({"seat": key, "result": "skipped-lane-parked",
+                            "ticket": row["ticket"]})
         elif row["status"] == "approved" or served:
+            if key in CANARY_QUARANTINE:
+                results.append({"seat": key,
+                                "result": "drift-quarantined",
+                                "served": served,
+                                "ticket": row["ticket"]})
+                continue
             drifting.add(key)
             findings.append({
                 "sensor": "S-9", "class": "drift-served",
@@ -83,7 +109,7 @@ def run_canary(ledger_path: str, findings_path: str,
             results.append({"seat": key, "result": "error",
                             "status": row["status"],
                             "ticket": row["ticket"]})
-    for key in sorted(prior_drifting - drifting):
+    for key in sorted(prior_drifting - drifting - CANARY_QUARANTINE):
         findings.append({
             "sensor": "S-9", "class": "drift-served",
             "fact": f"canary drift ENDED: {key} serves as itself again",
