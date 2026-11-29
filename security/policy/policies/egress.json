@@ -1,0 +1,14 @@
+{
+  "name": "egress — host classes a dispatched tool call may reach",
+  "point": "pre_tool_call",
+  "rules": [
+    {"when": [{"field": "host_class", "op": "eq", "value": "tailnet"}],
+     "decision": "allow", "reason_code": "EGRESS_TAILNET"},
+    {"when": [{"field": "host_class", "op": "eq", "value": "public-api"}],
+     "decision": "allow", "reason_code": "EGRESS_PUBLIC_API"},
+    {"when": [{"field": "host_class", "op": "exists"}],
+     "decision": "deny", "reason_code": "EGRESS_UNCLASSIFIED",
+     "detail": "a host with no class in the snapshot is not reachable by default"}
+  ],
+  "default": {"decision": "deny", "reason_code": "EGRESS_NO_CLASS"}
+}
