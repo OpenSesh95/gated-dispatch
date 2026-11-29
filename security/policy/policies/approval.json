@@ -1,0 +1,13 @@
+{
+  "name": "approval — spend and irreversibility escalate, never silently allow",
+  "point": "pre_tool_call",
+  "rules": [
+    {"when": [{"field": "irreversible", "op": "eq", "value": true}],
+     "decision": "escalate", "reason_code": "APPROVAL_IRREVERSIBLE",
+     "detail": "an irreversible act escalates to a human decision regardless of cost"},
+    {"when": [{"field": "cost_usd", "op": "gt", "value": 10}],
+     "decision": "escalate", "reason_code": "APPROVAL_SPEND",
+     "detail": "a single act above the standing $10 gate escalates"}
+  ],
+  "default": {"decision": "allow", "reason_code": "NO_APPROVAL_NEEDED"}
+}

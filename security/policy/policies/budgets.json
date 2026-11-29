@@ -1,0 +1,19 @@
+{
+  "name": "budgets — the personal-node lanes' spend caps as policy data",
+  "point": "pre_tool_call",
+  "rules": [
+    {"when": [{"field": "lane", "op": "eq", "value": "jarvis-drip"},
+              {"field": "month_spend_usd", "op": "gte", "value": 5.0}],
+     "decision": "deny", "reason_code": "BUDGET_MONTH_CAP",
+     "detail": "the Jarvis drip monthly cap (Q276: $5.00 per month) is reached — the cap lives here as data, not as a lane-code constant"},
+    {"when": [{"field": "lane", "op": "eq", "value": "jarvis-drip"},
+              {"field": "hour_count", "op": "gte", "value": 4}],
+     "decision": "deny", "reason_code": "BUDGET_HOUR_CAP",
+     "detail": "the drip's 4-per-hour cadence cap is reached"},
+    {"when": [{"field": "lane", "op": "eq", "value": "jarvis-drip"},
+              {"field": "wake_task_count", "op": "gt", "value": 1}],
+     "decision": "deny", "reason_code": "BUDGET_WAKE_CAP",
+     "detail": "one task per wake — a wake claiming more is refused"}
+  ],
+  "default": {"decision": "allow", "reason_code": "WITHIN_BUDGET"}
+}
