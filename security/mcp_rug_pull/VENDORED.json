@@ -1,0 +1,12 @@
+{
+  "upstream": "microsoft/agent-governance-toolkit",
+  "version": "v4.1.0",
+  "commit": "0de71ca6c95cf8b9b975ac96f48eaa7826bbe258",
+  "license": "MIT",
+  "take_shape": "vendored part \u2014 the MCP security scanner (agent-os/src/agent_os/mcp_security.py, 1049 lines) plus its full dependency closure (_mcp_metrics.py \u00b7 mcp_protocols.py \u00b7 prompt_injection.py), byte-identical except the three import lines rewritten from agent_os. to package-relative",
+  "estate_code": "intake.py (the gate's intake discipline) + tests/",
+  "note": "The scanner's own warning stands: the built-in/sample rule sets (mcp-security.yaml \u00b7 prompt-injection-safety.yaml, vendored alongside) are starting points. Customizing the rules for the gate's intake is a production act at landing, not a default to inherit silently.",
+  "vendored_at": "2026-11-29",
+  "anchor": "The commit pin is the anchor of record; the tarball sha256 was recorded at vendoring time (codeload archives are not bit-stable across downloads).",
+  "tarball_sha256_at_vendoring": "1232c93a7818b3106fad115c809db660f7a6b051de81c1feaefe5c2bacd75432"
+}
