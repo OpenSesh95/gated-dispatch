@@ -28,6 +28,12 @@ from . import throttle as throttle_mod
 PROMPT = "Reply with exactly: lane live"
 SKIP_PROVIDERS = {"local"}  # lane staged (Track A) — not a finding
 
+# The canary's matter in the dispatch-approvals register: its probes
+# of fable/opus seats ride the standing pre-registration
+# DA-2026-11-30-001 (Privacy Audit #2 fix, adopted 2026-11-30). The
+# string must match the register entry's matter exactly.
+CANARY_MATTER = "gate-desk Sunday canary probe"
+
 # Alias quarantine (his ruling, Instrument Q57, 2026-11-28):
 # drifted seats that sit behind NO live production lane (Token
 # Burn's classification, three metering surfaces per seat) are
@@ -80,6 +86,7 @@ def run_canary(ledger_path: str, findings_path: str,
         row = cli_mod.run(
             PROMPT, model, ledger_path=ledger_path, provider=provider,
             loop_class="panel", seat_mode="named", env="test",
+            matter=CANARY_MATTER,
             auto_approve=True, transport=transport)
         served = (row.get("checks") or {}).get("model")
         if row["status"] == "approved" and row.get("model_match"):
