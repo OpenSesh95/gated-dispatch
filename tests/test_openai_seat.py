@@ -148,16 +148,37 @@ class MaskingGuardTest(unittest.TestCase):
         self.assertEqual(t["status"], "approved")
 
     def test_other_seats_unaffected(self):
-        t = cli.run(prompt="brief", model="claude-opus-5-5",
+        # The masking guard leaves non-OpenAI seats alone; the run
+        # carries a registered matter so the dispatch-approvals
+        # guard (2026-11-30) passes it on the same terms.
+        from gated_dispatch import approvals
+        _orig = approvals.REGISTER_PATH
+        approvals.REGISTER_PATH = os.path.join(
+            os.path.dirname(self.ledger), "dispatch-approvals.json")
+        approvals.add_entry({
+            "approval_id": "DA-TEST-SEAT", "matter": "test-other-seats",
+            "classes_covered": ["opus"], "scope": "tests only",
+            "standing": True, "expiry": None,
+            "approval_of_record": "test fixture",
+            "filed_by": "gate desk", "filed_at": "2026-11-30",
+            "holder": "gate desk"})
+        try:
+            t = self._other_seats_run()
+        finally:
+            approvals.REGISTER_PATH = _orig
+        self.assertEqual(t["status"], "approved")
+
+    def _other_seats_run(self):
+        return cli.run(prompt="brief", model="claude-opus-5-5",
                     provider="anthropic", ledger_path=self.ledger,
                     loop_class="panel", seat_mode="named",
+                    matter="test-other-seats",
                     auto_approve=True,
                     transport=lambda m, p: {
                         "id": "msg_t", "model": "claude-opus-5-5",
                         "content": [{"type": "text", "text": "ok"}],
                         "usage": {"input_tokens": 30,
                                   "output_tokens": 5}})
-        self.assertEqual(t["status"], "approved")
 
 
 if __name__ == "__main__":

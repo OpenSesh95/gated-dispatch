@@ -122,10 +122,30 @@ class TicketTest(unittest.TestCase):
             called.append(True)
             return anthropic_raw()
 
-        row = cli.run(
-            "anything", "claude-opus-9-9", ledger_path=self.ledger,
-            provider="anthropic", auto_approve=True, transport=transport,
-        )
+        # A registered matter carries the run past the dispatch-
+        # approvals guard (2026-11-30) so the ban itself is the
+        # refusal of record — an approval never licenses a banned
+        # model.
+        from gated_dispatch import approvals
+        _orig = approvals.REGISTER_PATH
+        approvals.REGISTER_PATH = os.path.join(
+            self.tmp.name, "dispatch-approvals.json")
+        approvals.add_entry({
+            "approval_id": "DA-TEST-UNMETERED",
+            "matter": "test-unmetered",
+            "classes_covered": ["opus"], "scope": "tests only",
+            "standing": True, "expiry": None,
+            "approval_of_record": "test fixture",
+            "filed_by": "gate desk", "filed_at": "2026-11-30",
+            "holder": "gate desk"})
+        try:
+            row = cli.run(
+                "anything", "claude-opus-9-9", ledger_path=self.ledger,
+                provider="anthropic", auto_approve=True,
+                matter="test-unmetered", transport=transport,
+            )
+        finally:
+            approvals.REGISTER_PATH = _orig
         # Throttle v1: a model that is neither allowlisted nor priced
         # stops at the FIRST gate that refuses it — the allowlist.
         # The STD-0 claim this test pins is unchanged: no dispatch fires.
