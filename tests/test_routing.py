@@ -271,13 +271,32 @@ class RunIntegrationTest(unittest.TestCase):
         # admitted set — the run refuses before the transport fires.
         # (Since table v0.7 the requested opus seat itself refuses
         # at resolve; the refusal status is the same either way.)
-        row = cli.run(
-            "anything", "claude-opus-5-5",
-            ledger_path=self.ledger, provider="anthropic",
-            auto_approve=True, loop_class="junior",
-            routing_class="qr-draft-check",
-            transport=boom_transport,
-        )
+        # The run carries a registered matter so the dispatch-
+        # approvals guard (2026-11-30) passes it to the containment
+        # refusal this test pins.
+        from gated_dispatch import approvals
+        _orig = approvals.REGISTER_PATH
+        approvals.REGISTER_PATH = os.path.join(
+            self.dir, "dispatch-approvals.json")
+        approvals.add_entry({
+            "approval_id": "DA-TEST-CONTAINMENT",
+            "matter": "test-draft-check-containment",
+            "classes_covered": ["opus"], "scope": "tests only",
+            "standing": True, "expiry": None,
+            "approval_of_record": "test fixture",
+            "filed_by": "gate desk", "filed_at": "2026-11-30",
+            "holder": "gate desk"})
+        try:
+            row = cli.run(
+                "anything", "claude-opus-5-5",
+                ledger_path=self.ledger, provider="anthropic",
+                auto_approve=True, loop_class="junior",
+                routing_class="qr-draft-check",
+                matter="test-draft-check-containment",
+                transport=boom_transport,
+            )
+        finally:
+            approvals.REGISTER_PATH = _orig
         self.assertEqual(row["status"], "blocked-router:class-mismatch")
         rec = self._final_dispatch_record()
         self.assertEqual(rec["routing"]["class"], "qr-draft-check")

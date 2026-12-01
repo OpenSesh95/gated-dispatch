@@ -27,6 +27,7 @@ from . import buswire as buswire_mod
 from . import contracts as contracts_mod
 from . import dispatch_log as dispatch_log_mod
 from . import envelopes as envelopes_mod
+from . import approvals as approvals_mod
 from . import gate as gate_mod
 from . import grants as grants_mod
 from . import inputs as inputs_mod
@@ -171,6 +172,7 @@ def run(
     nature: str | None = None,
     assembly_pattern: str | None = None,
     masking_attested: bool = False,
+    matter: str | None = None,
     max_tokens: int | None = None,
     _time_fn=time.time,
     _sleep_fn=time.sleep,
@@ -178,12 +180,26 @@ def run(
 ) -> dict:
     lane = lanes.LANE_OF_PROVIDER.get(provider, provider)
     slo_class = throttle_mod.normalize_class(loop_class)
+    # Material class (Privacy Audit #2 fix, 2026-11-30): the class of
+    # material this run dispatches, copied from the C-047 manifest's
+    # data.sensitivity — never inferred. No valid manifest, no stated
+    # class: the row prints "unmanifested" (the filed schema of
+    # record, material-class-schema.md). Threaded through `base` so
+    # every finish site writes it.
+    _sens = None
+    if isinstance(input_manifest, dict):
+        _candidate = (input_manifest.get("data") or {}).get(
+            "sensitivity")
+        if _candidate in ("public", "internal", "sensitive",
+                          "compartmented"):
+            _sens = _candidate
     base = dict(
         prompt=prompt,
         model=model,
         provider=provider,
         envelope=envelope,
         lane=lane,
+        material_class=_sens or "unmanifested",
     )
     dispatch_log_path = dispatch_log_path or _default_sidecar(
         ledger_path, ".dispatch.jsonl"
@@ -441,6 +457,35 @@ def run(
                     "by the briefing desk (masking_attested=True); "
                     "unattested judgment/sensitive dispatch refuses "
                     "(his condition 2026-11-19)")},
+                **base,
+            ))
+
+    # Dispatch-approvals guard (Privacy Audit #2 fix, his
+    # strengthening 2026-11-30: an unapproved Fable or Opus call is a
+    # MAJOR BREACH). No Fable-class or Opus-class dispatch fires
+    # without a pre-registered approval of record in the
+    # dispatch-approvals register (approvals.py): the entry must
+    # cover the seat's class and name this run's matter, unexpired.
+    # Fail-closed — a missing or unreadable register covers nothing.
+    # The routing table's standing authority is NOT a pre-registered
+    # approval: a routed opus flagship fire refuses here until a
+    # matter-scoped entry exists (his confirmation, 2026-11-30).
+    _seat_class = approvals_mod.model_class(model)
+    if _seat_class is not None:
+        _cover = approvals_mod.covering_entry(_seat_class, matter)
+        if _cover is None:
+            snap = envelopes_mod.preflight(ledger_path, envelope, lane)
+            stall["cause"] = "approval"
+            return finish(ledger_mod.append_row(
+                ledger_path, tokens_in=0, tokens_out=0,
+                status="blocked-approval:unregistered-frontier",
+                snapshot=snap,
+                checks={"approval": (
+                    f"{_seat_class}-class dispatch ({provider}/"
+                    f"{model}) carries no pre-registered approval of "
+                    f"record for matter {matter!r}; the register "
+                    "refuses unregistered fable/opus fires "
+                    "(Privacy Audit #2 fix, 2026-11-30)")},
                 **base,
             ))
 

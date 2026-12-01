@@ -48,6 +48,7 @@ def append_row(
     gate: dict | None = None,
     cost_override: float | None = None,
     cost_source: str = "",
+    material_class: str = "unmanifested",
 ) -> dict:
     cost = 0.0
     if cost_override is not None:
@@ -90,6 +91,11 @@ def append_row(
         "gate": gate or {},
         "status": status,
         "checks": checks or {},
+        # Material class (Privacy Audit #2 fix, 2026-11-30; schema of
+        # record in material-class-schema.md): always present on rows
+        # written from this version, never null. Rows written before
+        # carry no field and read UNVERIFIED to the audit, as designed.
+        "material_class": material_class,
     }
     if cost_source:
         # Booking source (schema v1.1 value set). Carried on the row
