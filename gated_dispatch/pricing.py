@@ -66,9 +66,9 @@ PRICES = {
     ("xai", "grok-4.20-multi-agent-0309"): (1.25, 2.50, "xAI API /v1/models price fields via P-026 dossier, checked 2026-11-12 (trial step 0). OPEN MARK: the id's internal billing behavior stands NEEDS-SOURCE — the trial kill line reads on this mark"),
     ("openai", "gpt-5"): (1.25, 10.00, "OpenAI published pricing, Nov 2026"),
     ("openai", "gpt-5-mini"): (0.25, 2.00, "OpenAI published pricing, Nov 2026"),
-    ("openai", "gpt-5.1"): (1.25, 10.00, "OpenAI published pricing (gpt-5.1, released 2025-11-13; cached input $0.125 — the table carries no cached-rate field, the figure rides this note); via FinOps filing 2026-12-02, LIST basis"),
-    ("openai", "gpt-5.1-2025-11-13"): (1.25, 10.00, "OpenAI published pricing (gpt-5.1 snapshot, same rates as gpt-5.1); via FinOps filing 2026-12-02, LIST basis"),
-    ("openai", "gpt-5.1:batch"): (0.625, 5.00, "OpenAI published pricing (gpt-5.1 batch); via FinOps filing 2026-12-02, LIST basis"),
+    ("openai", "gpt-5.1"): (1.25, 10.00, "OpenAI published pricing (gpt-5.1, released 2025-11-13; cached input $0.125 — the table carries no cached-rate field, the figure rides this note); via FinOps filing 2026-12-02, LIST basis. FLAG 2026-12-02 (OpenAI reconciliation Part B): the provider's costs series records $0.00 for text models despite real usage (Nov Admin costs $0.022 vs $1.894 usage x list; Dec reproduces) — Admin costs are NOT the bill for these models and NOT the verification of this rate; LIST basis stands. FinOps owns the call on how the table treats the series."),
+    ("openai", "gpt-5.1-2025-11-13"): (1.25, 10.00, "OpenAI published pricing (gpt-5.1 snapshot, same rates as gpt-5.1); via FinOps filing 2026-12-02, LIST basis. FLAG 2026-12-02 (OpenAI reconciliation Part B): the provider's costs series is NOT the verification of this rate — see the gpt-5.1 row."),
+    ("openai", "gpt-5.1:batch"): (0.625, 5.00, "OpenAI published pricing (gpt-5.1 batch); via FinOps filing 2026-12-02, LIST basis. FLAG 2026-12-02 (OpenAI reconciliation Part B): the provider's costs series is NOT the verification of this rate — see the gpt-5.1 row."),
     # Registry dispositions for the local ids: docs/open-weight-registry.md
     # (BENCH, trial = bench proof; Rule 2 swarm_tag ow-bench-trio).
     # Local lane (Track A ruling, 2026-11-11): Ollama on the owner's own
