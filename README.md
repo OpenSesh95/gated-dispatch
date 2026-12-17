@@ -1,70 +1,132 @@
 # gated-dispatch
 
-**Dispatch → verify → approval gate → ledger.** A small, runnable reference implementation of an approval-gated LLM dispatch pipeline: every model call is checked by deterministic verification, stops at a human approval gate, and is metered into a cost ledger — including the failures.
+**A safety-and-receipts layer for calling AI models: every call is checked, a human approves it, and the cost is written down — including when the answer is no.**
 
-Extracted from a private working system and published as a clean, self-contained slice. No dependencies beyond the Python standard library.
+🎯 **TL;DR** — Most tools demo the happy path: send a prompt, get an answer. Real operation is messier — outputs fail checks, reviewers reject them, providers error, budgets run out. gated-dispatch is the control loop around the model call that handles all of that in the open: **route → dispatch → verify → approval gate → ledger**, with exactly one costed record per run, whatever happened. Python standard library only, no dependencies.
 
-## Why
+## 🧭 What it does, and why
 
-Agentic tooling usually demos the happy path. Operating a system looks different: calls fail checks, reviewers reject output, providers go down — and every one of those events has a cost and a record. This slice implements the control loop around the model call, which is where the operating discipline actually lives:
+Think of it as a mailroom with a strict clerk.
 
-- **Verification before review.** Deterministic checks (non-empty, size bounds, required terms, optional JSON validity) run before a human ever sees the output. A failed check is rejected automatically and never reaches the gate.
-- **A gate that stays closed.** Nothing is "approved" by default. Non-interactive runs must opt in explicitly; an unattended run without that opt-in records a gate rejection, not a pass.
-- **A ledger that keeps the failures.** Exactly one JSONL row per run — approved, rejected at verification, rejected at the gate, or provider error — with token counts and an estimated cost from a published list-price table.
-- **Privacy by construction.** Ledger rows store the prompt's SHA-256 and length, never the raw prompt, so the ledger can be shared as an operating receipt.
+📥 A request arrives naming a model (or a routing class that picks one).
 
-## Quickstart
+🚦 Before anything is sent, the clerk checks the budget envelope for that class of work and confirms the model has a known price. No price, no dispatch — an unmetered call never fires.
+
+📤 The prompt goes to the provider. Token counts come back in the provider's own response, and those — never estimates — are what get priced.
+
+✅ The reply is checked by plain deterministic rules (non-empty, size bounds, required terms, optional JSON validity) before a human ever sees it. A failed check is rejected automatically.
+
+🧑 A human then approves or rejects the verified output. The gate fails closed: no answer, no terminal, no explicit opt-in means rejected, never silently approved.
+
+🧾 Every outcome — approved, rejected at verification, rejected at the gate, blocked by budget, provider error — writes exactly one row to a JSONL cost ledger. The row stores the prompt's SHA-256 hash and length, never the prompt itself, so the ledger can be shared as an operating receipt.
+
+## 🏗️ How it fits together
+
+```text
+                 ┌──────────────────────────────────────────────┐
+                 │                gated-dispatch                │
+  prompt +       │                                              │
+  model/class ──►│  routing ──► budget preflight ──► dispatch ──┼──► model provider API
+                 │     │              │                  │      │    (or local model)
+                 │     │              │                  ▼      │
+                 │     │              │               verify    │
+                 │     │              │                  │      │
+                 │     │              │                  ▼      │
+                 │     │              │            approval gate│◄── human: yes / no
+                 │     ▼              ▼                  ▼      │
+                 │  blocked row   blocked row      ledger row  │
+                 └──────────────────────────────────────────────┘
+                                    │
+                                    ▼
+                        cost ledger (JSONL, one row per run)
+```
+
+Every path ends in the ledger. There is no outcome that leaves no record.
+
+## 🔧 How it is implemented
+
+- **Language/runtime:** Python ≥ 3.11, standard library only — no third-party dependencies to audit or break.
+- **Entry points:** the `gated-dispatch` command (after `pip install -e .`), `python -m gated_dispatch.cli`, or `gated_dispatch.cli.run(...)` from your own code with an injected transport for testing.
+- **Providers:** OpenAI-compatible HTTP endpoints, plus provider-specific adapters; a stub transport makes the full loop testable offline with no API key.
+- **Metering:** token counts from the provider response's usage fields, priced from a published list-price table (`gated_dispatch/pricing.py`); where a provider returns its own exact cost, that figure is booked instead. Budget envelopes hold at 90% of a ceiling and hard-stop at 100%, before dispatch.
+- **Where it runs:** anywhere Python runs — a laptop, a server, or CI. The ledger, dispatch log, and throttle state are plain files beside each other; there is no database and no hosted service.
+
+Deeper reading: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) · [docs/SECURITY.md](docs/SECURITY.md) · [docs/diagrams.md](docs/diagrams.md)
+
+## 🧪 Worked example (synthetic, offline)
+
+Five runnable examples live in [`examples/`](examples/) — no API key, no network, a stub provider returning fixed usage counts. Each prints every stage and asserts its outcome:
+
+| # | Scenario | Ledger status | What it proves |
+|---|---|---|---|
+| 01 | Required term present, human says yes | `approved` | The happy path, end to end |
+| 02 | Required term present, human says no | `rejected-gate` | A human "no" is still a metered, recorded outcome |
+| 03 | 120 tokens in, 45 out | `approved` | The cost math (below) |
+| 04 | Budget envelope already at its cap | `blocked-envelope:*` | Budget stops dispatch *before* any provider call |
+| 05 | Approve + verification-fail + gate-reject | 3 rows | One row per run; prompts stored as hashes only |
+
+The metering arithmetic in example 03, at the published list price for the example model ($0.25 per million input tokens, $2.00 per million output tokens):
+
+```text
+120 input tokens  × $0.25 / 1,000,000 = $0.000030
+ 45 output tokens × $2.00 / 1,000,000 = $0.000090
+                                       ──────────
+total cost booked on the ledger row  = $0.000120
+```
+
+A ledger row looks like this (trimmed):
+
+```json
+{"ticket": "GD-20261110-0001", "model": "gpt-5-mini", "prompt_sha256": "…", "prompt_chars": 41, "tokens_in": 120, "tokens_out": 45, "cost_usd": 0.00012, "status": "approved", "checks": {"non_empty": true, "within_max_chars": true, "contains:change": true}}
+```
+
+## 🗂️ Folder map
+
+```text
+gated-dispatch/
+├── gated_dispatch/     the package: routing, dispatch, verification,
+│                       approval gate, ledger, pricing, masking
+├── tests/              offline test suite (stub transport, no API key)
+├── examples/           five runnable end-to-end examples (above)
+├── docs/               architecture, deployment, security, diagrams,
+│                       decision records, and runtime registries the
+│                       dispatcher reads (hashes only, never prompt text)
+├── security/           policy, binding, and scanner components with tests
+├── .github/workflows/  promotion pipeline: dev → test → cert → main
+├── dispatch-approvals.json   approval register read by the gate
+├── pyproject.toml      package metadata; console entry point
+└── CHANGELOG.md        plain-language release history
+```
+
+## ▶️ Run and test
 
 ```bash
-# offline: run the test suite (stub transport, no API key needed)
+# offline: full test suite, stub transport, no API key needed
 python -m unittest discover -s tests -v
 
+# offline: the five worked examples
+python examples/01_basic_dispatch.py
+python examples/03_cost_ledger_metering.py
+
 # live: point at any OpenAI-compatible endpoint
+pip install -e .
 export GATED_DISPATCH_BASE_URL="https://api.openai.com/v1"
-export GATED_DISPATCH_API_KEY="..."   # read from the environment only; never stored
+export GATED_DISPATCH_API_KEY="..."   # your key, from your environment only
 gated-dispatch "Summarize this week's change log in two sentences." \
   --model gpt-5-mini --require-term "change" --ledger ledger.jsonl
 ```
 
-Without a console entry point: `python -m gated_dispatch.cli "…"` after `pip install -e .`, or call `gated_dispatch.cli.run(...)` from your own code with an injected transport.
+Without `--yes`, the command stops at the approval gate and waits for your answer. `--yes` is the explicit opt-in for automation that carries its own approval; it is recorded on the ledger row.
 
-## The pipeline
+## 📜 Version history (summary)
 
-```
-prompt ──► dispatch ──► verify ──► approval gate ──► ledger (approved)
-              │            │             │
-              │            └─ fail ──────┴──► ledger (rejected-verification)
-              ├─ error ─────────────────────► ledger (error)
-              └─ gate closed / rejected ────► ledger (rejected-gate)
-```
+Full detail in [CHANGELOG.md](CHANGELOG.md). The short version:
 
-## Ledger format
+- **v0.1** — the core loop: dispatch → verify → approval gate → ledger.
+- **v0.2** — metered tickets: usage-field token counts, published-rate pricing, budget envelopes with holds and hard stops.
+- **v0.3** — throttling and instrumentation: per-model limits, retries with backoff, one record per attempt.
+- **v0.4** — routing by work class, prompt provenance, personal-data masking, an approval register for high-cost models, and provider-exact cost booking.
 
-One JSON object per line:
+## 📄 License
 
-```json
-{"ticket": "GD-20261110-0001", "ts": "2026-11-10T20:14:03+00:00", "model": "gpt-5-mini", "prompt_sha256": "…", "prompt_chars": 41, "tokens_in": 120, "tokens_out": 45, "cost_usd": 0.00012, "status": "approved", "checks": {"non_empty": true, "within_max_chars": true, "contains:change": true}}
-```
-
-Costs are estimates from list prices (`gated_dispatch/pricing.py`, November 2026) — a model with no listed price stops the run rather than dispatching unmetered.
-
-## Layout
-
-- `gated_dispatch/provider.py` — one chat completion over an OpenAI-compatible HTTP API; injectable transport for testing
-- `gated_dispatch/verify.py` — the deterministic check set
-- `gated_dispatch/gate.py` — the human approval gate
-- `gated_dispatch/ledger.py` — JSONL ledger with ticket ids and cost metering
-- `gated_dispatch/cli.py` — the pipeline wiring and command-line entry point
-- `tests/test_slice.py` — the full loop, tested offline: approval, both rejection paths, and provider error
-
-## STD-0 — Metered Dispatch (v0.2.0)
-
-Every dispatch now runs under the STD-0 metering standard (`docs/std-0.md`): one complete ticket per run, with token counts taken from the provider API's own usage fields — never estimated — priced at published rates, charged against a named budget envelope (frontier $121.33 · sweeps $10.92 · open-weight $15.00 · health $7.75 · CI/local $0) under per-lane sub-ceilings (Claude $75 · Gemini $35 · Grok $30 · Open $15) and a $155 aggregate backstop. At 90% of any ceiling, work holds for the owner's word; at 100%, the class hard-stops. A model with no published price stops before dispatch. Owner time at the approval gate is metered in the same ticket (shown→decision, clamped) at an interim $2.00/owner-minute. Live lanes: Anthropic, Gemini, xAI — proven with real ticketed round-trips in `docs/std-0-proof.md`. Reproduce with `python examples/std0_live_proof.py <ledger-path>`.
-
-## Status
-
-v0.2.0 — STD-0 live on three lanes; 12 offline tests green. Architecture decision records and diagrams live under `docs/`; operating receipts (aggregate cost per ticket, failure log) are published from real runs, not staged for the README.
-
-## Runtime data
-
-The registries under `docs/` (`quarantine-registry.jsonl`, `prompt-registry.jsonl` — hashes only, never prompt text — `judge-calibrations.jsonl`, `success-rates.json`, `promotion-registry.jsonl`) are the gate's runtime data, read by the dispatcher on every run. This repo is the gate's working copy, so its operational registries live here by design; they are data the code consumes, not a separate records archive. (Footprint audit, 2026-11-23.)
+MIT — see [LICENSE](LICENSE).
