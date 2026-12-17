@@ -1,5 +1,11 @@
 # gated-dispatch
 
+🎯 **TL;DR — Approval-gated LLM dispatch — dispatch → verify → human gate → cost ledger, failures included.**
+
+🤖 **Flagship slice:** [Agentic Systems](showcase/agentic-systems/) — what may an agent run alone, and what waits for a human?
+
+---
+
 **Dispatch → verify → approval gate → ledger.** A small, runnable reference implementation of an approval-gated LLM dispatch pipeline: every model call is checked by deterministic verification, stops at a human approval gate, and is metered into a cost ledger — including the failures.
 
 Extracted from a private working system and published as a clean, self-contained slice. No dependencies beyond the Python standard library.

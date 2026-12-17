@@ -1,0 +1,31 @@
+{
+  "budget_tokens": 1000,
+  "tasks": [
+    {
+      "id": "gather",
+      "cost_tokens": 300
+    },
+    {
+      "id": "draft",
+      "depends_on": [
+        "gather"
+      ],
+      "cost_tokens": 400
+    },
+    {
+      "id": "send",
+      "depends_on": [
+        "draft"
+      ],
+      "cost_tokens": 50,
+      "irreversible": true
+    },
+    {
+      "id": "archive",
+      "depends_on": [
+        "send"
+      ],
+      "cost_tokens": 20
+    }
+  ]
+}
