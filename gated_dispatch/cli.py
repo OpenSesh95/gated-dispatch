@@ -1154,7 +1154,7 @@ def main(argv=None) -> int:
     parser.add_argument("--require-term", action="append", default=[])
     parser.add_argument("--expect-json", action="store_true")
     parser.add_argument("--acknowledge-hold", action="store_true",
-                        help="proceed past a 90% hold on the owner's word (recorded)")
+                        help="proceed past a 90%% hold on the owner's word (recorded)")
     parser.add_argument(
         "--yes",
         action="store_true",
