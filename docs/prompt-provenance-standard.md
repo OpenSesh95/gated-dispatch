@@ -7,7 +7,7 @@ The stack stamps model + task set + costs, but the prompt — the third input of
 
 ## §1 The prompt registry
 
-Versioned like Leela atoms (supersede, never overwrite). A record carries: prompt_id · species · version · author (seat or human) · template variables · changelog entry · **SHA-256 of the text — never the text**. Registry texts are access-ruled: prompts are IP and can carry compartmented material, so the text lives only at its source; the registry proves identity by hash.
+Versioned like knowledge atoms (supersede, never overwrite). A record carries: prompt_id · species · version · author (seat or human) · template variables · changelog entry · **SHA-256 of the text — never the text**. Registry texts are access-ruled: prompts are IP and can carry compartmented material, so the text lives only at its source; the registry proves identity by hash.
 
 Three species register separately: **system** (standing/system prompts) · **task** (per-run task prompts) · **context** (injected context recipes). Implementation: `gated_dispatch.prompts` + `docs/prompt-registry.jsonl`. Seeded at filing with the standing prompts in current production use (the 4 SM seat prompts as system v1 · the lane-live probe + the 2 W-1 harness prompts as task v1); their changelogs open at this standard's effective date. The context species opens empty; its first registration lands with its first production use.
 

@@ -1,0 +1,2 @@
+[console_scripts]
+gated-dispatch = gated_dispatch.cli:main

@@ -291,7 +291,7 @@ MODEL_BINDINGS: dict[str, tuple[Binding, ...]] = {
         Binding("openrouter", "openai/gpt-5.5",
                 "text/judgment (flagship voice)", "dispatchable",
                 "PROVEN — BYOK smoke + bake-off 2026-11-19: 27 dispatches through the gate, $0 ticketed (BYOK carried them)",
-                "MASKING CONDITION (his order 2026-11-19, fail-closed): briefs are masked before this seat is dispatched; Leela-private material never goes; an unattested judgment dispatch refuses at the gate (blocked-masking:openai-seat); a brief that cannot be masked without gutting it means the seat sits the panel out. BATCH BAR: the seat rides OpenRouter (30-day batch retention) — its legs never batch under the provenance bar"),
+                "MASKING CONDITION (his order 2026-11-19, fail-closed): briefs are masked before this seat is dispatched; private-context material never goes; an unattested judgment dispatch refuses at the gate (blocked-masking:openai-seat); a brief that cannot be masked without gutting it means the seat sits the panel out. BATCH BAR: the seat rides OpenRouter (30-day batch retention) — its legs never batch under the provenance bar"),
         Binding("openrouter", "openai/gpt-5.3-codex",
                 "code generation (codex line)", "dispatchable",
                 "PROVEN — gate smoke 2026-11-19 (GD-20261120-0001): clean typed code + docstring, form exact",
@@ -382,8 +382,8 @@ CLASSES = {
         flagship=("anthropic", "claude-opus-5-5"),
         # Canon-QA designated checker (his ruling 2026-11-21 01:12 CT):
         # QA over canon drafts sits with the frontier-proof's canon-QA
-        # seat; the class's exclusion posture (no OpenAI voice, Leela-
-        # private) is inherited undiluted. Fires only under
+        # seat; the class's exclusion posture (no OpenAI voice, private-
+        # context) is inherited undiluted. Fires only under
         # loop_class="canon-qa" (cli.run enforces both directions).
         checker=("xai", "grok-4.20-0309-reasoning")),
     "qr-content-voice": ClassSpec(

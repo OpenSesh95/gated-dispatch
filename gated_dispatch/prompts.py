@@ -1,6 +1,6 @@
 """Prompt provenance (C-039): the prompt registry + run stamps.
 
-The registry versions prompts like Leela atoms — supersede, never
+The registry versions prompts like knowledge atoms — supersede, never
 overwrite. Records carry HASHES, not texts: registry texts are
 access-ruled (prompts are IP and can carry compartmented material), so
 the text lives only at its source and the registry proves identity by
