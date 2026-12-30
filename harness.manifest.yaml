@@ -1,0 +1,36 @@
+# harness.manifest.yaml — production contract for gated-dispatch
+# Provenance: injected 2026-12-29 under owner order; sources Leela atoms
+# (claims discipline, freshness gate, medallion promotion) + Cortex raw archive.
+name: gated-dispatch
+seat: model dispatch + metering
+purpose: named-seat fail-closed dispatch
+category: dispatch
+version: 1.0.0
+prompt_pins:
+  - path: docs/adr-003-ledger-hashes-not-prompts.md
+    git_blob_sha: fc7d13f53feb3f48f3929818408fb50c11646ec3
+  - path: docs/prompt-provenance-standard.md
+    git_blob_sha: e04e937d58aef38b521ccc7c4217e02cc468f910
+  - path: security/mcp_rug_pull/prompt-injection-safety.yaml
+    git_blob_sha: 80a97d5872c97c49649d61ec6d15625c6f03bc0a
+golden_set:
+  paths: []
+  threshold: 1.0        # golden traces must pass 100%; regression fails CI
+  gate: .github/workflows/golden-gate.yml
+verifier:
+  rule: verifier-never-builder
+  who: a seat/model that did not author the change
+freshness_ttl:
+  live_signal: 5m       # urgent/action-changing: re-read <=5 min old, print source+time
+  liveness_claim: 24h   # dated provider reading or label UNMEASURED
+  price_table: 7d
+rollback:
+  command: "see docs/ROLLBACK.md (by receipt id, then re-run goldens)"
+write_back:
+  bronze: Cortex raw archive with provenance header (source, timestamp, seat, hash)
+  silver: nightly promotion only on verifier+freshness+conflict pass
+  gold: owner-only promotion; never automatic
+conflict:
+  queue_schema: schemas/conflict-queue.schema.json
+  rule: supersede-never-edit; steward ruling_ref required to close
+ladder: [dev, test, cert, main]
