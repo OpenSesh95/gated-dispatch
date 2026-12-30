@@ -20,7 +20,36 @@ Think of it as a mailroom with a strict clerk.
 
 🧾 Every outcome — approved, rejected at verification, rejected at the gate, blocked by budget, provider error — writes exactly one row to a JSONL cost ledger. The row stores the prompt's SHA-256 hash and length, never the prompt itself, so the ledger can be shared as an operating receipt.
 
-## 🏗️ How it fits together
+## 🏗️ Architecture
+
+A request enters `cli.run()`, passes routing and the fail-closed admission guards, is priced and budget-checked before any provider call, then goes through deterministic verification and the human gate. Every path, refused or approved, ends in exactly one ledger row.
+
+```mermaid
+flowchart LR
+    IN["prompt + model or routing class<br/>gated-dispatch CLI / cli.run()"] --> R["routing.resolve()<br/>class → model"]
+    R --> G{"admission guards<br/>inputs · lane_state · masking<br/>approvals · promotion · throttle"}
+    G -->|refused| L
+    G --> E{"envelopes.preflight()<br/>pricing.price_info()"}
+    E -->|"blocked / unmetered / hold-90"| L
+    E --> D["lanes.dispatch()<br/>retries + backoff"]
+    D <-->|"prompt / usage tokens"| P["model provider API<br/>provider.http_transport()"]
+    D -->|one record per attempt| DL[("ledger.dispatch.jsonl<br/>dispatch_log")]
+    D -->|provider error| L
+    D --> V["verify.verify()<br/>deterministic checks"]
+    V -->|rejected-verification| L
+    V --> A{"gate.approve()<br/>human yes / no"}
+    A -->|"approved / rejected-gate"| L[("ledger.jsonl<br/>ledger.append_row()")]
+    D -.->|optional| B["buswire.emit_outcome()<br/>coordination-bus, if installed"]
+```
+
+- Entry point and orchestration: `gated_dispatch/cli.py` (`run`, `main`)
+- Routing and guards: `gated_dispatch/routing.py`, `inputs.py`, `lane_state.py`, `masking.py`, `approvals.py`, `promotion.py`, `throttle.py`
+- Budget and price: `gated_dispatch/envelopes.py`, `gated_dispatch/pricing.py`
+- Provider call: `gated_dispatch/lanes.py`, `gated_dispatch/provider.py`
+- Checks and gate: `gated_dispatch/verify.py`, `gated_dispatch/gate.py`
+- Records: `gated_dispatch/ledger.py` (cost ledger), `gated_dispatch/dispatch_log.py` (per-attempt log)
+
+### Plain-text view
 
 ```text
                  ┌──────────────────────────────────────────────┐
