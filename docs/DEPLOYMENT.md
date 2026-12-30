@@ -55,4 +55,11 @@ Changes promote through branch stages — `dev` → `test` → `cert` → `main`
 
 ## 🐳 Docker
 
-A `Dockerfile` and `docker-compose.yml` are present as a starting point, but the image's default command is a placeholder, not the dispatcher entry point. For real use today, run the package directly as above; treat the container files as scaffolding to adapt, not a supported deployment.
+The image installs the package and runs it as an unprivileged user, with `gated-dispatch` as the entry point.
+
+```bash
+docker build -t gated-dispatch .
+docker run --rm gated-dispatch --help
+```
+
+Pass arguments after the image name exactly as you would to `gated-dispatch`. `docker-compose.yml` builds the same image and reads `.env`.
