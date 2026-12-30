@@ -22,6 +22,9 @@ on:
   push:
     branches: [dev, test, cert, main]
 
+permissions:
+  contents: read
+
 jobs:
   verify-dev:
     name: verify (dev)
