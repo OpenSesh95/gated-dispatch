@@ -1,0 +1,32 @@
+{
+  "title": "ledger row",
+  "type": "object",
+  "required": [
+    "repo",
+    "pin",
+    "score",
+    "verdict",
+    "timestamp"
+  ],
+  "properties": {
+    "repo": {
+      "type": "string"
+    },
+    "pin": {
+      "type": "string"
+    },
+    "score": {
+      "type": "number"
+    },
+    "verdict": {
+      "enum": [
+        "PASS",
+        "FAIL",
+        "STALLED"
+      ]
+    },
+    "timestamp": {
+      "type": "string"
+    }
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "title": "verifier verdict",
+  "type": "object",
+  "required": [
+    "builder",
+    "verifier",
+    "verdict",
+    "evidence",
+    "date"
+  ],
+  "properties": {
+    "builder": {
+      "type": "string"
+    },
+    "verifier": {
+      "type": "string",
+      "description": "must differ from builder"
+    },
+    "verdict": {
+      "enum": [
+        "PASS",
+        "FAIL"
+      ]
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "date": {
+      "type": "string"
+    }
+  }
+}
