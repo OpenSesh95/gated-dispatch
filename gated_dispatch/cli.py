@@ -422,7 +422,7 @@ def run(
     # Governance docket §128): the owner is enrolled in OpenAI's
     # free-tokens data-sharing program, so anything sent to the
     # OpenAI seat (openrouter openai/* models) is masked first and
-    # Leela-private material never goes at all. The masking engine is
+    # private-context material never goes at all. The masking engine is
     # decided-unbuilt — the briefing desk masks manually and attests
     # with masking_attested=True; without the attestation the gate
     # refuses (a) any judgment-context dispatch to the seat (judgment
